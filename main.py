@@ -3,10 +3,21 @@ import random
 from flask import Flask, request
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+import os
+from dotenv import load_dotenv
 
-TOKEN = "8343880100:AAHQZkUaJ7nykeuX1ImdEK6mxtwj6fzT4gw"
-BOT_USERNAME = "penpenwork"  
-WEBHOOK_URL = f"https://ТВОЙ-ДОМЕН/render/railway/vercel/{TOKEN}"  # URL for webhook
+load_dotenv()
+
+TOKEN = os.getenv("BOT_TOKEN")
+if not TOKEN:
+    raise ValueError("BOT_TOKEN is not set.")
+
+BOT_USERNAME = os.getenv("BOT_USERNAME")
+APP_URL = os.getenv("APP_URL")
+if not APP_URL:
+    raise ValueError("APP_URL is not set.")
+
+WEBHOOK_URL = f"{APP_URL}/webhook"
 
 logging.basicConfig(format='%(asctime)s - %(name)s - %(levelname)s - %(message)s', level=logging.INFO)
 
@@ -98,7 +109,7 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
 
 
 # Flask
-@app.route(f"/{TOKEN}", methods=["POST"])
+@app.route("/webhook", methods=["POST"])
 def webhook():
     update = Update.de_json(request.get_json(force=True), application.bot)
     application.update_queue.put_nowait(update)
