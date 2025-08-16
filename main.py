@@ -17,7 +17,9 @@ APP_URL = os.getenv("APP_URL")
 if not APP_URL:
     raise ValueError("APP_URL is not set.")
 
-WEBHOOK_URL = f"{APP_URL}/webhook"
+PORT = int(os.getenv("PORT", "8080"))
+WEBHOOK_PATH = "/webhook"
+WEBHOOK_URL = f"{APP_URL}{WEBHOOK_PATH}"
 
 logging.basicConfig(format='%(asctime)s - %(name)s - %(levelname)s - %(message)s', level=logging.INFO)
 
@@ -108,22 +110,20 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         await query.edit_message_text("Спасибо за использование бота! Увидимся снова! 👋")
 
 
-# Flask
-@app.route("/webhook", methods=["POST"])
-def webhook():
-    update = Update.de_json(request.get_json(force=True), application.bot)
-    application.update_queue.put_nowait(update)
-    return "OK", 200
 
 
 def main():
+    application = Application.builder().token(TOKEN).build()
+    
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CallbackQueryHandler(button_callback))
 
-    import asyncio
-    asyncio.run(application.bot.set_webhook(WEBHOOK_URL))
-
-    app.run(host="0.0.0.0", port=5000)
+    application.run_webhook(
+        listen="0.0.0.0",
+        port=PORT,
+        webhook_url=WEBHOOK_URL,
+        url_path=WEBHOOK_PATH
+    )
 
 
 if __name__ == "__main__":
