@@ -43,7 +43,8 @@ CHANNEL_POSTS = [
     {'chat_id': -1002677092600, 'message_id': 20, 'preview_text': 'Фильм рекомендация'},
     {'chat_id': -1002677092600, 'message_id': 21, 'preview_text': 'Фильм рекомендация'},
     {'chat_id': -1002677092600, 'message_id': 22, 'preview_text': 'Фильм рекомендация'},
-    {'chat_id': -1002677092600, 'message_id': 23, 'preview_text': 'Фильм рекомендация'}
+    {'chat_id': -1002677092600, 'message_id': 23, 'preview_text': 'Фильм рекомендация'},
+    {'chat_id': -1002677092600, 'message_id': 25, 'preview_text': 'Фильм рекомендация'}
 ]
 
 # Flask 
