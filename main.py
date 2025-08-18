@@ -1,10 +1,14 @@
-import logging
-import random
-from flask import Flask, request
+#import logging
+#import random
+#from flask import Flask, request
+#from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+#from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+#import os
+#from dotenv import load_dotenv
+import logging, os, random
+from dotenv import load_dotenv
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
-import os
-from dotenv import load_dotenv
 
 load_dotenv()
 
@@ -21,7 +25,10 @@ PORT = int(os.getenv("PORT", "8080"))
 WEBHOOK_PATH = "/webhook"
 WEBHOOK_URL = f"{APP_URL}{WEBHOOK_PATH}"
 
-logging.basicConfig(format='%(asctime)s - %(name)s - %(levelname)s - %(message)s', level=logging.INFO)
+logging.basicConfig(
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    level=logging.INFO
+)
 
 # Data 
 CHANNEL_POSTS = [
@@ -48,8 +55,8 @@ CHANNEL_POSTS = [
 ]
 
 # Flask 
-app = Flask(__name__)
-application = Application.builder().token(TOKEN).build()
+#app = Flask(__name__)
+#application = Application.builder().token(TOKEN).build()
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -64,30 +71,36 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 async def show_random_post(update: Update, context: ContextTypes.DEFAULT_TYPE, is_callback: bool = False) -> None:
     post = random.choice(CHANNEL_POSTS)
-    keyboard = [
-        [
-            InlineKeyboardButton("🎲 Выбрать другой тайтл", callback_data='new_recommendation'),
-            InlineKeyboardButton("✅ Спасибо, годится!", callback_data='finish'),
-            InlineKeyboardButton("✨ Попробовать снова", callback_data='restart')
-        ],
-    ]
+    keyboard = [[
+        InlineKeyboardButton("🎲 Выбрать другой тайтл", callback_data="new_recommendation"),
+        InlineKeyboardButton("✅ Спасибо, годится!", callback_data="finish"),
+        InlineKeyboardButton("✨ Попробовать снова", callback_data="restart"),
+    ]]
     reply_markup = InlineKeyboardMarkup(keyboard)
-    context.user_data['current_post'] = post
+    context.user_data["current_post"] = post
+
+    if is_callback:
+        await context.bot.send_message(chat_id=update.effective_chat.id, text="🎲 Новая рекомендация:")
 
     try:
-        if is_callback:
-            await update.callback_query.message.reply_text("🎲 Новая рекомендация:")
-
         await context.bot.copy_message(
             chat_id=update.effective_chat.id,
-            from_chat_id=post['chat_id'],
-            message_id=post['message_id']
+            from_chat_id=post["chat_id"],
+            message_id=post["message_id"]
         )
+    except Exception as e:
+        logging.error(f"Error copying post (chat {post['chat_id']} msg {post['message_id']}): {e}")
         await context.bot.send_message(
             chat_id=update.effective_chat.id,
-            text="👇 Что думаешь об этой рекомендации?",
-            reply_markup=reply_markup
+            text=f"{post['preview_text']}\n\n❗ Не удалось загрузить полный пост",
         )
+
+    await context.bot.send_message(
+        chat_id=update.effective_chat.id,
+        text="👇 Что думаешь об этой рекомендации?",
+        reply_markup=reply_markup
+    )
+
     except Exception as e:
         logging.error(f"Error copying post: {e}")
         await context.bot.send_message(
@@ -111,21 +124,21 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         await query.edit_message_text("Спасибо за использование бота! Увидимся снова! 👋")
 
 
-
-
 def main():
     application = Application.builder().token(TOKEN).build()
-    
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CallbackQueryHandler(button_callback))
+
+    # Secret token for webhook verification
+    secret_token = os.getenv("WEBHOOK_SECRET_TOKEN")
 
     application.run_webhook(
         listen="0.0.0.0",
         port=PORT,
+        url_path=WEBHOOK_PATH,
         webhook_url=WEBHOOK_URL,
-        url_path=WEBHOOK_PATH
+        secret_token=secret_token,
     )
-
 
 if __name__ == "__main__":
     main()
